@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Glavna postavitev aplikacije, ki uporablja CoordinatorLayout za upravljanje interakcij med gradniki -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -7,6 +8,7 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
+    <!-- Zgornja vrstica aplikacije (AppBar) -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -22,6 +24,7 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
+    <!-- Seznam sob z uporabo RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvRooms"
         android:layout_width="match_parent"
@@ -34,6 +37,7 @@
         android:clipToPadding="false"
         tools:listitem="@layout/item_room" />
 
+    <!-- Lebdeči gumb (FAB) za dodajanje novih sob (vidno samo za administratorje) -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddRoom"
         android:layout_width="wrap_content"
@@ -46,6 +50,7 @@
         app:tint="@color/black"
         app:srcCompat="@android:drawable/ic_input_add" />
 
+    <!-- Spodnja navigacijska vrstica -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"

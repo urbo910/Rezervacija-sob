@@ -17,21 +17,25 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Aktivnost za iskanje sob.
+ * Omogoča uporabnikom iskanje po številki ali tipu sobe ter izvajanje akcij (rezervacija, urejanje, brisanje).
+ */
 public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnRoomActionListener {
 
-    private TextInputEditText etSearchQuery;
-    private Button btnSearch;
-    private RecyclerView rvSearchResults;
-    private RoomAdapter adapter;
-    private HotelDatabaseHelper dbHelper;
-    private String userRole = "user";
+    private TextInputEditText etSearchQuery; // Polje za vnos iskalnega niza
+    private Button btnSearch; // Gumb za sprožitev iskanja
+    private RecyclerView rvSearchResults; // Seznam za prikaz rezultatov
+    private RoomAdapter adapter; // Adapter za sobe
+    private HotelDatabaseHelper dbHelper; // Pripomoček za delo z bazo
+    private String userRole = "user"; // Vloga uporabnika (privzeto 'user')
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_search);
 
-        // Nastavitev Toolbara za Booking.com videz
+        // Nastavitev orodne vrstice (Toolbar) z gumbom za nazaj
         Toolbar toolbar = findViewById(R.id.toolbar);
         if (toolbar != null) {
             setSupportActionBar(toolbar);
@@ -39,10 +43,11 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
                 getSupportActionBar().setDisplayHomeAsUpEnabled(true);
                 getSupportActionBar().setTitle(R.string.search_rooms);
             }
+            // Sledenje sodobnim Android smernicam za navigacijo nazaj
             toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         }
 
-        // Pridobitev vloge uporabnika iz SharedPreferences
+        // Pridobitev vloge trenutno prijavljenega uporabnika
         SharedPreferences pref = getSharedPreferences("UserPrefs", MODE_PRIVATE);
         userRole = pref.getString("role", "user");
 
@@ -51,26 +56,33 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
         btnSearch = findViewById(R.id.btnSearch);
         rvSearchResults = findViewById(R.id.rvSearchResults);
 
+        // Nastavitev RecyclerView za prikaz rezultatov iskanja
         rvSearchResults.setLayoutManager(new LinearLayoutManager(this));
         
-        // POPRAVEK: RoomAdapter zahteva 3 argumente (seznam, vloga, poslušalec)
+        // Inicializacija adapterja s praznim seznamom
         adapter = new RoomAdapter(new ArrayList<>(), userRole, this);
         rvSearchResults.setAdapter(adapter);
 
+        // Logika ob kliku na gumb za iskanje
         btnSearch.setOnClickListener(v -> {
             if (etSearchQuery.getText() == null) return;
             String query = etSearchQuery.getText().toString().trim();
+            
             if (query.isEmpty()) {
                 Toast.makeText(this, R.string.enter_search_query, Toast.LENGTH_SHORT).show();
                 return;
             }
+            
+            // Iskanje sob v bazi glede na vpisano besedilo
             List<Room> results = dbHelper.searchRooms(query);
             adapter.updateData(results);
+            
             if (results.isEmpty()) {
                 Toast.makeText(this, R.string.no_rooms_found, Toast.LENGTH_SHORT).show();
             }
         });
 
+        // Nastavitev spodnje navigacije (BottomNavigationView)
         com.google.android.material.bottomnavigation.BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         bottomNav.setSelectedItemId(R.id.nav_search);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -80,7 +92,7 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
                 finish();
                 return true;
             } else if (id == R.id.nav_search) {
-                return true;
+                return true; // Že na tem zaslonu
             } else if (id == R.id.nav_reservations) {
                 startActivity(new Intent(this, ReservationHistoryActivity.class));
                 finish();
@@ -94,8 +106,12 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
         });
     }
 
+    /**
+     * Akcija ob kliku na gumb za rezervacijo sobe.
+     */
     @Override
     public void onReserve(Room room) {
+        // Opomba: Preverjanje statusa je le informativno, ReservationActivity preverja datume
         if ("Reserved".equals(room.getStatus())) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.room_already_reserved_title)
@@ -109,6 +125,9 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
         }
     }
 
+    /**
+     * Akcija za urednika: Odpre zaslon za urejanje sobe.
+     */
     @Override
     public void onEdit(Room room) {
         Intent intent = new Intent(this, EditRoomActivity.class);
@@ -116,6 +135,9 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
         startActivity(intent);
     }
 
+    /**
+     * Akcija za urednika: Izbriše sobo iz baze po potrditvi.
+     */
     @Override
     public void onDelete(Room room) {
         new AlertDialog.Builder(this)
@@ -123,7 +145,7 @@ public class SearchActivity extends AppCompatActivity implements RoomAdapter.OnR
                 .setMessage(getString(R.string.delete_room_confirm, room.getRoomNumber()))
                 .setPositiveButton(R.string.yes, (dialog, id) -> {
                     dbHelper.deleteRoom(room.getId());
-                    btnSearch.performClick(); // Osveži iskanje
+                    btnSearch.performClick(); // Osveži seznam po brisanju
                     Toast.makeText(this, R.string.room_deleted, Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.no, null)

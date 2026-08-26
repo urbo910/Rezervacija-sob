@@ -10,17 +10,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Razred za upravljanje z SQLite bazo podatkov.
- * Skrbi za ustvarjanje tabel, nadgradnje baze in vse CRUD operacije (ustvari, beri, posodobi, izbriši).
+ * Pomožni razred za upravljanje z SQLite bazo podatkov.
+ * Omogoča ustvarjanje tabel in izvajanje vseh operacij nad podatki (vstavljanje, branje, posodabljanje, brisanje).
  */
 public class HotelDatabaseHelper extends SQLiteOpenHelper {
 
-    // Ime datoteke baze podatkov na napravi
     private static final String DATABASE_NAME = "hotel.db";
-    // Verzija baze - če spremenimo strukturo (dodamo stolpec), moramo to številko povečati
     private static final int DATABASE_VERSION = 2;
 
-    // Imena tabel in stolpcev za Sobe (Rooms)
+    // Konstante za tabelo sob
     public static final String TABLE_ROOMS = "rooms";
     public static final String COLUMN_ROOM_ID = "id";
     public static final String COLUMN_ROOM_NUMBER = "roomNumber";
@@ -28,7 +26,7 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_ROOM_PRICE = "price";
     public static final String COLUMN_ROOM_STATUS = "status";
 
-    // Imena tabel in stolpcev za Rezervacije
+    // Konstante za tabelo rezervacij
     public static final String TABLE_RESERVATIONS = "reservations";
     public static final String COLUMN_RES_ID = "id";
     public static final String COLUMN_RES_GUEST_NAME = "guestName";
@@ -37,21 +35,20 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_RES_CHECK_OUT = "checkOutDate";
     public static final String COLUMN_RES_STATUS = "reservationStatus";
 
-    // Imena tabel in stolpcev za Uporabnike
+    // Konstante za tabelo uporabnikov
     public static final String TABLE_USERS = "users";
     public static final String COLUMN_USER_ID = "id";
     public static final String COLUMN_USER_NAME = "username";
     public static final String COLUMN_USER_PASSWORD = "password";
-    public static final String COLUMN_USER_ROLE = "role"; // "admin" ali "user"
+    public static final String COLUMN_USER_ROLE = "role";
 
     public HotelDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
-    // Metoda se pokliče ob prvem ustvarjanju baze
     @Override
     public void onCreate(SQLiteDatabase db) {
-        // SQL ukaz za ustvarjanje tabele sob
+        // Ustvarjanje tabel ob prvem zagonu
         String createRoomsTable = "CREATE TABLE " + TABLE_ROOMS + " (" +
                 COLUMN_ROOM_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 COLUMN_ROOM_NUMBER + " TEXT UNIQUE, " +
@@ -59,7 +56,6 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
                 COLUMN_ROOM_PRICE + " REAL, " +
                 COLUMN_ROOM_STATUS + " TEXT)";
 
-        // SQL ukaz za ustvarjanje tabele rezervacij s tujim ključem na sobe
         String createReservationsTable = "CREATE TABLE " + TABLE_RESERVATIONS + " (" +
                 COLUMN_RES_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 COLUMN_RES_GUEST_NAME + " TEXT, " +
@@ -69,23 +65,21 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
                 COLUMN_RES_STATUS + " TEXT, " +
                 "FOREIGN KEY(" + COLUMN_RES_ROOM_ID + ") REFERENCES " + TABLE_ROOMS + "(" + COLUMN_ROOM_ID + "))";
 
-        // SQL ukaz za ustvarjanje tabele uporabnikov
         String createUsersTable = "CREATE TABLE " + TABLE_USERS + " (" +
                 COLUMN_USER_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 COLUMN_USER_NAME + " TEXT UNIQUE, " +
                 COLUMN_USER_PASSWORD + " TEXT, " +
                 COLUMN_USER_ROLE + " TEXT)";
 
-        // Izvršitev SQL ukazov
         db.execSQL(createRoomsTable);
         db.execSQL(createReservationsTable);
         db.execSQL(createUsersTable);
 
-        // Vstavljanje privzetih uporabnikov (admin in navaden uporabnik)
+        // Vstavljanje privzetih uporabnikov
         insertDefaultUser(db, "admin", "admin123", "admin");
         insertDefaultUser(db, "user", "user123", "user");
 
-        // Vstavljanje testnih sob
+        // Vstavljanje začetnih testnih sob
         for (int i = 1; i <= 10; i++) {
             ContentValues values = new ContentValues();
             values.put(COLUMN_ROOM_NUMBER, "Room " + (100 + i));
@@ -96,7 +90,6 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // Pomožna metoda za vstavljanje uporabnikov ob inicializaciji
     private void insertDefaultUser(SQLiteDatabase db, String user, String pass, String role) {
         ContentValues values = new ContentValues();
         values.put(COLUMN_USER_NAME, user);
@@ -105,17 +98,19 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         db.insert(TABLE_USERS, null, values);
     }
 
-    // Pokliče se, ko povečamo DATABASE_VERSION
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Pobrišemo stare tabele in ustvarimo nove (pozor: podatki se izgubijo!)
+        // Posodobitev baze (brisanje starih tabel in ponovno ustvarjanje)
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_RESERVATIONS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_ROOMS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
         onCreate(db);
     }
 
-    // Preveri prijavo in vrne vlogo uporabnika ("admin" ali "user")
+    /**
+     * Preveri prijavo uporabnika.
+     * @return Vloga uporabnika ("admin" ali "user") ali null, če prijava ni uspešna.
+     */
     public String checkUserRole(String username, String password) {
         SQLiteDatabase db = this.getReadableDatabase();
         String role = null;
@@ -130,7 +125,9 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return role;
     }
 
-    // Preveri, če uporabnik sploh obstaja v bazi (uporabno pri avtomatski prijavi)
+    /**
+     * Preveri, ali uporabnik obstaja.
+     */
     public boolean userExists(String username) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_USERS, new String[]{COLUMN_USER_ID},
@@ -140,19 +137,21 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return exists;
     }
 
-    // Registracija novega uporabnika
+    /**
+     * Registrira novega uporabnika.
+     */
     public long registerUser(String username, String password) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COLUMN_USER_NAME, username);
         values.put(COLUMN_USER_PASSWORD, password);
-        values.put(COLUMN_USER_ROLE, "user"); // Vsak nov registriran je navaden uporabnik
+        values.put(COLUMN_USER_ROLE, "user");
         return db.insert(TABLE_USERS, null, values);
     }
 
-    // --- METODE ZA SOBE ---
-
-    // Doda novo sobo v bazo
+    /**
+     * Doda novo sobo.
+     */
     public long insertRoom(String number, String type, double price) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -163,7 +162,9 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_ROOMS, null, values);
     }
 
-    // Posodobi podatke obstoječe sobe
+    /**
+     * Posodobi podatke o sobi.
+     */
     public int updateRoom(int id, String number, String type, double price, String status) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -174,13 +175,17 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return db.update(TABLE_ROOMS, values, COLUMN_ROOM_ID + "=?", new String[]{String.valueOf(id)});
     }
 
-    // Izbriše sobo iz baze
+    /**
+     * Izbriše sobo.
+     */
     public int deleteRoom(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete(TABLE_ROOMS, COLUMN_ROOM_ID + "=?", new String[]{String.valueOf(id)});
     }
 
-    // Pridobi vse sobe z možnostjo sortiranja in filtriranja
+    /**
+     * Pridobi vse sobe z neobveznim sortiranjem in filtriranjem.
+     */
     public List<Room> getAllRooms(String sortBy, String filterStatus) {
         List<Room> rooms = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -188,7 +193,6 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         String selection = null;
         String[] selectionArgs = null;
         
-        // Če je nastavljen filter (npr. samo proste sobe)
         if (filterStatus != null && !filterStatus.isEmpty()) {
             selection = COLUMN_ROOM_STATUS + "=?";
             selectionArgs = new String[]{filterStatus};
@@ -210,7 +214,9 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return rooms;
     }
 
-    // Išče sobe po številki ali tipu
+    /**
+     * Išče sobe po številki ali tipu.
+     */
     public List<Room> searchRooms(String query) {
         List<Room> rooms = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -232,12 +238,11 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return rooms;
     }
 
-    // --- METODE ZA REZERVACIJE ---
-
-    // Preveri, če je soba prosta v določenem časovnem obdobju
+    /**
+     * Preveri razpoložljivost sobe za določeno obdobje.
+     */
     public boolean isRoomAvailable(int roomId, String checkIn, String checkOut) {
         SQLiteDatabase db = this.getReadableDatabase();
-        // SQL logika: soba NI na voljo, če se obstoječa rezervacija prekriva z novimi datumi
         String query = "SELECT COUNT(*) FROM " + TABLE_RESERVATIONS + " WHERE " +
                 COLUMN_RES_ROOM_ID + " = ? AND " +
                 COLUMN_RES_STATUS + " = 'Active' AND NOT (" +
@@ -252,9 +257,10 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return available;
     }
 
-    // Kreira novo rezervacijo
+    /**
+     * Ustvari novo rezervacijo.
+     */
     public long reserveRoom(String guestName, int roomId, String checkIn, String checkOut) {
-        // Najprej preverimo razpoložljivost za izbrane datume
         if (!isRoomAvailable(roomId, checkIn, checkOut)) {
             return -1;
         }
@@ -267,11 +273,11 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         resValues.put(COLUMN_RES_STATUS, "Active");
         
         return db.insert(TABLE_RESERVATIONS, null, resValues);
-        // OPOMBA: Ne posodabljamo več statusa sobe v TABLE_ROOMS na "Reserved",
-        // da lahko sobo rezervirajo drugi za druge termine.
     }
 
-    // Posodobi status sobe (npr. iz 'Available' v 'Reserved')
+    /**
+     * Posodobi status sobe.
+     */
     public void updateRoomStatus(int roomId, String status) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -279,11 +285,12 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         db.update(TABLE_ROOMS, values, COLUMN_ROOM_ID + "=?", new String[]{String.valueOf(roomId)});
     }
 
-    // Pridobi vse rezervacije za zgodovino
+    /**
+     * Pridobi vse rezervacije (vključno s številkami sob).
+     */
     public List<Reservation> getReservations() {
         List<Reservation> reservations = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        // JOIN poizvedba, da dobimo tudi številko sobe iz tabele sob
         String query = "SELECT r.*, rm." + COLUMN_ROOM_NUMBER + " FROM " + TABLE_RESERVATIONS + " r " +
                 "JOIN " + TABLE_ROOMS + " rm ON r." + COLUMN_RES_ROOM_ID + " = rm." + COLUMN_ROOM_ID;
         Cursor cursor = db.rawQuery(query, null);
@@ -304,10 +311,12 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
         return reservations;
     }
 
-    // Prekliče rezervacijo in sobo označi kot prosto
+    /**
+     * Prekliče rezervacijo.
+     */
     public void cancelReservation(int resId, int roomId) {
         SQLiteDatabase db = this.getWritableDatabase();
-        db.beginTransaction(); // Uporabimo transakcijo, da se zgodi oboje ali nič
+        db.beginTransaction();
         try {
             db.delete(TABLE_RESERVATIONS, COLUMN_RES_ID + "=?", new String[]{String.valueOf(resId)});
             updateRoomStatus(roomId, "Available");
@@ -318,8 +327,8 @@ public class HotelDatabaseHelper extends SQLiteOpenHelper {
     }
 
     /**
-     * Pridobi zasedene razpone datumov za določeno sobo.
-     * Uporabno za onemogočanje datumov v koledarju.
+     * Pridobi časovna obdobja, ko je soba že rezervirana.
+     * Uporabno za prikaz zasedenosti v koledarju.
      */
     public List<long[]> getReservedRanges(int roomId) {
         List<long[]> ranges = new ArrayList<>();
