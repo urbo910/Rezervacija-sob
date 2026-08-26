@@ -2,15 +2,25 @@ package com.example.rezervacijahotela;
 
 import java.io.Serializable;
 
+/**
+ * Podatkovni model za sobo.
+ * Implementira Serializable za prenos med aktivnostmi.
+ */
 public class Room implements Serializable {
-    private int id;
-    private String roomNumber;
-    private String roomType;
-    private double price;
-    private String status;
+    private int id; // Edinstven identifikator sobe
+    private String roomNumber; // Številka sobe (npr. "101")
+    private String roomType; // Tip sobe (npr. "Enoposteljna", "Apartma")
+    private double price; // Cena na noč
+    private String status; // Trenutni status sobe (npr. "Na voljo")
 
+    /**
+     * Prazen konstruktor.
+     */
     public Room() {}
 
+    /**
+     * Konstruktor z vsemi parametri.
+     */
     public Room(int id, String roomNumber, String roomType, double price, String status) {
         this.id = id;
         this.roomNumber = roomNumber;
@@ -18,6 +28,8 @@ public class Room implements Serializable {
         this.price = price;
         this.status = status;
     }
+
+    // Getterji in setterji z opisi
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }

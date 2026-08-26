@@ -1,16 +1,26 @@
 package com.example.rezervacijahotela;
 
+/**
+ * Podatkovni model za rezervacijo.
+ * Vsebuje informacije o gostu, sobi in trajanju bivanja.
+ */
 public class Reservation {
-    private int id;
-    private String guestName;
-    private int roomId;
-    private String roomNumber; // Helper field for history
-    private String checkInDate;
-    private String checkOutDate;
-    private String reservationStatus;
+    private int id; // Edinstven identifikator rezervacije
+    private String guestName; // Ime in priimek gosta
+    private int roomId; // ID sobe, ki je rezervirana
+    private String roomNumber; // Številka sobe (za lažji prikaz v zgodovini)
+    private String checkInDate; // Datum prijave (format: YYYY-MM-DD)
+    private String checkOutDate; // Datum odjave (format: YYYY-MM-DD)
+    private String reservationStatus; // Status rezervacije (npr. "Potrjeno")
 
+    /**
+     * Prazen konstruktor.
+     */
     public Reservation() {}
 
+    /**
+     * Konstruktor z vsemi parametri.
+     */
     public Reservation(int id, String guestName, int roomId, String roomNumber, String checkInDate, String checkOutDate, String reservationStatus) {
         this.id = id;
         this.guestName = guestName;
@@ -20,6 +30,8 @@ public class Reservation {
         this.checkOutDate = checkOutDate;
         this.reservationStatus = reservationStatus;
     }
+
+    // Getterji in setterji z opisi
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
